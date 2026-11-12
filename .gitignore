@@ -12,7 +12,7 @@ dist
 dist-ssr
 *.local
 
-# Binaries
+# Binaries (This should be useless now, but the directory might still exist)
 bin/
 
 # Rust build output

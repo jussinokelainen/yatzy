@@ -9,6 +9,7 @@ restart: web
 
 	@echo
 	@printf "[\e[35m INFO \e[0m] Starting server...\n"
+	@mkdir -p ./logs
 	@echo
 	@docker compose up --build --detach
 
@@ -16,10 +17,7 @@ server:
 	@printf "\e[31mCompiling server...\e[0m\n"
 	@echo
 
-	@mkdir -p ./bin
-	@mkdir -p ./logs
 	@cd ./server/ && cargo build --release
-	@cp ./server/target/release/server ./bin/server
 	@printf "[\e[32m OK \e[0m] Compiling server done\n"
 	@echo
 
@@ -46,7 +44,6 @@ test-web: web/node_modules
 
 clean:
 	@printf "\e[31mCleaning up...\e[0m\n"
-	@rm -rf ./bin/
 	@rm -rf ./logs/
 	@rm -rf ./web/node_modules/
 	@rm -rf ./web/dist/
