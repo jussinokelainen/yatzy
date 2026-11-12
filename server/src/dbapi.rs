@@ -1,8 +1,8 @@
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::http::StatusCode;
 use axum::response::Response;
 use chrono::{DateTime, Local};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tokio_postgres::error::SqlState;
 
 use crate::logging;
@@ -320,6 +320,58 @@ pub async fn finish_game(state: &AppState, user_id: i64, total_score: i32) -> Db
     Ok(())
 }
 
+/// Time window of a leaderboard. `All` includes every finished game,
+/// while the other values only include games that were finished within
+/// the matching amount of time before the request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LeaderboardPeriod {
+    #[default]
+    All,
+    Month,
+    Week,
+    Day,
+}
+
+impl LeaderboardPeriod {
+    /// Reads the period of a leaderboard request. A missing or empty value
+    /// is the all time leaderboard, and a value that is not known returns
+    /// None so the request can be rejected.
+    fn from_query(value: Option<&str>) -> Option<Self> {
+        match value.map(str::to_ascii_lowercase).as_deref() {
+            None | Some("") | Some("all") => Some(Self::All),
+            Some("month") => Some(Self::Month),
+            Some("week") => Some(Self::Week),
+            Some("24h") | Some("day") => Some(Self::Day),
+            _ => None,
+        }
+    }
+
+    /// Length of the period in seconds. None means no time limit.
+    fn seconds(self) -> Option<i64> {
+        const DAY: i64 = 24 * 60 * 60;
+
+        match self {
+            Self::All => None,
+            Self::Month => Some(30 * DAY),
+            Self::Week => Some(7 * DAY),
+            Self::Day => Some(DAY),
+        }
+    }
+}
+
+/// Query parameters of the leaderboard routes
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub struct LeaderboardQuery {
+    period: Option<String>,
+}
+
+impl LeaderboardQuery {
+    fn period(&self) -> Option<LeaderboardPeriod> {
+        LeaderboardPeriod::from_query(self.period.as_deref())
+    }
+}
+
 #[derive(Serialize)]
 pub struct TopScore {
     pub name: String,
@@ -334,9 +386,17 @@ pub struct UserStat {
     pub count: i64,
 }
 
-/// Get the 20 best finished games with the username of their player
-pub async fn top_scores(State(state): State<AppState>) -> Response {
-    let result = match fetch_top_scores(&state).await {
+/// Get the 20 best finished games with the username of their player.
+/// The optional `period` query parameter limits the games to a time window.
+pub async fn top_scores(
+    State(state): State<AppState>,
+    Query(query): Query<LeaderboardQuery>,
+) -> Response {
+    let Some(period) = query.period() else {
+        return error_response(StatusCode::BAD_REQUEST, "invalid leaderboard period");
+    };
+
+    let result = match fetch_top_scores(&state, period).await {
         Ok(result) => result,
         Err(err) => {
             logging::errout("Error in getting top scores");
@@ -351,7 +411,7 @@ pub async fn top_scores(State(state): State<AppState>) -> Response {
     ok_json(serde_json::json!({ "success": true, "result": result }))
 }
 
-async fn fetch_top_scores(state: &AppState) -> DbResult<Vec<TopScore>> {
+async fn fetch_top_scores(state: &AppState, period: LeaderboardPeriod) -> DbResult<Vec<TopScore>> {
     let client = state.pool.get().await?;
     let rows = client
         .query(
@@ -365,10 +425,14 @@ async fn fetch_top_scores(state: &AppState) -> DbResult<Vec<TopScore>> {
                 users u ON u.id = g.user_id
             WHERE
                 g.status = 'finished'
+                AND (
+                    $1::bigint IS NULL
+                    OR g.finished_at >= now() - $1::bigint * interval '1 second'
+                )
             ORDER BY
                 g.total_score DESC
             LIMIT 20;",
-            &[],
+            &[&period.seconds()],
         )
         .await?;
 
@@ -385,10 +449,18 @@ async fn fetch_top_scores(state: &AppState) -> DbResult<Vec<TopScore>> {
         .collect())
 }
 
-/// Get the username, best score and games played
-/// of every user that has finished games
-pub async fn user_stats(State(state): State<AppState>) -> Response {
-    let result = match fetch_user_stats(&state).await {
+/// Get the username, best score and games played of every user that has
+/// finished games. The optional `period` query parameter limits the games
+/// to a time window.
+pub async fn user_stats(
+    State(state): State<AppState>,
+    Query(query): Query<LeaderboardQuery>,
+) -> Response {
+    let Some(period) = query.period() else {
+        return error_response(StatusCode::BAD_REQUEST, "invalid leaderboard period");
+    };
+
+    let result = match fetch_user_stats(&state, period).await {
         Ok(result) => result,
         Err(err) => {
             logging::errout("Error getting stats grouped by user");
@@ -403,7 +475,7 @@ pub async fn user_stats(State(state): State<AppState>) -> Response {
     ok_json(serde_json::json!({ "success": true, "result": result }))
 }
 
-async fn fetch_user_stats(state: &AppState) -> DbResult<Vec<UserStat>> {
+async fn fetch_user_stats(state: &AppState, period: LeaderboardPeriod) -> DbResult<Vec<UserStat>> {
     let client = state.pool.get().await?;
     let rows = client
         .query(
@@ -411,9 +483,13 @@ async fn fetch_user_stats(state: &AppState) -> DbResult<Vec<UserStat>> {
 			FROM games g
 			JOIN users u ON u.id = g.user_id
 			WHERE g.status = 'finished'
+				AND (
+					$1::bigint IS NULL
+					OR g.finished_at >= now() - $1::bigint * interval '1 second'
+				)
 			GROUP BY u.id, u.username
 			ORDER BY MAX(g.total_score) DESC;",
-            &[],
+            &[&period.seconds()],
         )
         .await?;
 

@@ -4,6 +4,7 @@ import {
     loadLb,
     makeGETrequest,
     makePOSTrequest,
+    parseLeaderboardPeriod,
 } from "./requests";
 import { jsonResponse, mockFetch } from "./test/testUtils";
 
@@ -116,6 +117,38 @@ describe("loadLb", () => {
         expect(setlb).toHaveBeenCalledWith(result);
     });
 
+    it("asks for the time window that was selected", async () => {
+        const fetchMock = mockFetch({
+            "GET /api/leaderboard/topscores?period=week": jsonResponse({
+                success: true,
+                result: [],
+            }),
+        });
+
+        await loadLb(vi.fn(), "name", "week");
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/api/leaderboard/topscores?period=week",
+            expect.anything(),
+        );
+    });
+
+    it("does not limit the request when all time is selected", async () => {
+        const fetchMock = mockFetch({
+            "GET /api/leaderboard/userstats": jsonResponse({
+                success: true,
+                result: [],
+            }),
+        });
+
+        await loadLb(vi.fn(), "user", "all");
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/api/leaderboard/userstats",
+            expect.anything(),
+        );
+    });
+
     it("logs an unsuccessful answer without changing the rows", async () => {
         mockFetch({
             "GET /api/leaderboard/topscores": jsonResponse({
@@ -188,5 +221,19 @@ describe("loadLb", () => {
 
         expect(fetchMock).toHaveBeenCalledWith("/", expect.anything());
         expect(setlb).toHaveBeenCalledWith([]);
+    });
+});
+
+describe("parseLeaderboardPeriod", () => {
+    it("accepts the periods the leaderboard offers", () => {
+        expect(parseLeaderboardPeriod("all")).toBe("all");
+        expect(parseLeaderboardPeriod("month")).toBe("month");
+        expect(parseLeaderboardPeriod("week")).toBe("week");
+        expect(parseLeaderboardPeriod("24h")).toBe("24h");
+    });
+
+    it("falls back to all time for a missing or unknown value", () => {
+        expect(parseLeaderboardPeriod(null)).toBe("all");
+        expect(parseLeaderboardPeriod("year")).toBe("all");
     });
 });

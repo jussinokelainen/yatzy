@@ -1,11 +1,42 @@
+// Time windows the leaderboards can be filtered by
+export type LeaderboardPeriod = "all" | "month" | "week" | "24h";
+
+export const leaderboardPeriods: ReadonlyArray<{
+    value: LeaderboardPeriod;
+    label: string;
+}> = [
+    { value: "all", label: "All time" },
+    { value: "month", label: "Last month" },
+    { value: "week", label: "Last week" },
+    { value: "24h", label: "Last 24H" },
+];
+
+// Reads the period from the url, falling back to all time
+export function parseLeaderboardPeriod(
+    value: string | null,
+): LeaderboardPeriod {
+    return (
+        leaderboardPeriods.find((period) => period.value === value)?.value ??
+        "all"
+    );
+}
+
 // Load leaderboard
-export async function loadLb(setlb: Function, type: string) {
+export async function loadLb(
+    setlb: Function,
+    type: string,
+    period: LeaderboardPeriod = "all",
+) {
     let apiUrl = ``;
     if (type === "name") {
         apiUrl = `api/leaderboard/topscores`;
     }
     if (type === "user") {
         apiUrl = `api/leaderboard/userstats`;
+    }
+    // The server treats a missing period as all time
+    if (apiUrl !== "" && period !== "all") {
+        apiUrl = `${apiUrl}?period=${period}`;
     }
     try {
         const response = await makeGETrequest(apiUrl);

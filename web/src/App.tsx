@@ -8,8 +8,16 @@ import {
     Routes,
     useLocation,
     useNavigate,
+    useSearchParams,
 } from "react-router-dom";
-import { loadLb, makePOSTrequest, makeGETrequest } from "./requests";
+import {
+    leaderboardPeriods,
+    loadLb,
+    makePOSTrequest,
+    makeGETrequest,
+    parseLeaderboardPeriod,
+} from "./requests";
+import type { LeaderboardPeriod } from "./requests";
 import { Scoreboard, getScores } from "./scoreboard";
 import {
     incrementRollCountGlobal,
@@ -75,6 +83,12 @@ const App = () => {
     // Which screen to show is decided by the url, so every screen
     // change is just a navigate() to the url of that screen
     const pathname = useLocation().pathname;
+    const [searchParams, setSearchParams] = useSearchParams();
+    // The leaderboard filter is kept in the url so the shown
+    // leaderboard can be linked to and survives a refresh
+    const leaderboardPeriod = parseLeaderboardPeriod(
+        searchParams.get("period"),
+    );
 
     const [name, setName] = useState("");
     const [allowed, setAllowed] = useState(false);
@@ -239,8 +253,14 @@ const App = () => {
         loadLb(
             setLbScores,
             pathname === "/leaderboard/users" ? "user" : "name",
+            leaderboardPeriod,
         );
-    }, [pathname]);
+    }, [pathname, leaderboardPeriod]);
+
+    // Show another time window of the leaderboard
+    function setLeaderboardPeriod(period: LeaderboardPeriod) {
+        setSearchParams(period === "all" ? {} : { period }, { replace: true });
+    }
 
     // Log in or create an account with the values typed
     // into the auth screen
@@ -742,6 +762,35 @@ const App = () => {
                         <th colSpan={lbWidth} className="leaderboard-screen">
                             <p className="gameover-text">Leaderboard</p>
                         </th>
+                    </tr>
+                    <tr>
+                        <td colSpan={lbWidth} className="leaderboard-filters">
+                            <div
+                                className="leaderboard-filter-buttons"
+                                role="group"
+                                aria-label="Leaderboard period"
+                            >
+                                {leaderboardPeriods.map((option) => (
+                                    <button
+                                        key={option.value}
+                                        type="button"
+                                        className={
+                                            option.value === leaderboardPeriod
+                                                ? "leaderboard-filter leaderboard-filter-active"
+                                                : "leaderboard-filter"
+                                        }
+                                        aria-pressed={
+                                            option.value === leaderboardPeriod
+                                        }
+                                        onClick={() =>
+                                            setLeaderboardPeriod(option.value)
+                                        }
+                                    >
+                                        {option.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </td>
                     </tr>
                     <tr>
                         <td className="leaderboard-table">

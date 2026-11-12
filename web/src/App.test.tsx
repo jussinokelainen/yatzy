@@ -715,6 +715,87 @@ describe("leaderboards", () => {
         ).toBeInTheDocument();
     });
 
+    it("filters the top scores by time window", async () => {
+        const { fetchMock } = renderApp("/leaderboard", {
+            "GET /api/me": loggedOut(),
+            "GET /api/leaderboard/topscores": jsonResponse({
+                success: true,
+                result: [
+                    { name: "alice", score: 42, time: "01-01-2026" },
+                ],
+            }),
+            "GET /api/leaderboard/topscores?period=week": jsonResponse({
+                success: true,
+                result: [{ name: "bob", score: 31, time: "02-01-2026" }],
+            }),
+        });
+
+        expect(await screen.findByText("alice")).toBeInTheDocument();
+        expect(
+            screen.getByRole("button", { name: "All time" }),
+        ).toHaveAttribute("aria-pressed", "true");
+
+        await userEvent.click(
+            screen.getByRole("button", { name: "Last week" }),
+        );
+
+        expect(await screen.findByText("bob")).toBeInTheDocument();
+        expect(screen.queryByText("alice")).not.toBeInTheDocument();
+        expect(
+            screen.getByRole("button", { name: "Last week" }),
+        ).toHaveAttribute("aria-pressed", "true");
+        expect(requestedPaths(fetchMock)).toContain(
+            "/api/leaderboard/topscores?period=week",
+        );
+    });
+
+    it("opens the time window given in the url", async () => {
+        const { fetchMock } = renderApp("/leaderboard?period=24h", {
+            "GET /api/me": loggedOut(),
+            "GET /api/leaderboard/topscores?period=24h": jsonResponse({
+                success: true,
+                result: [{ name: "carol", score: 12, time: "12-11-2026" }],
+            }),
+        });
+
+        expect(await screen.findByText("carol")).toBeInTheDocument();
+        expect(
+            screen.getByRole("button", { name: "Last 24H" }),
+        ).toHaveAttribute("aria-pressed", "true");
+        expect(requestedPaths(fetchMock)).toContain(
+            "/api/leaderboard/topscores?period=24h",
+        );
+    });
+
+    it("filters the leaderboard by user by time window", async () => {
+        const { fetchMock } = renderApp("/leaderboard/users", {
+            "GET /api/me": loggedIn(),
+            "GET /gameapi/checkexistingprogress": jsonResponse({
+                exists: false,
+            }),
+            "GET /api/leaderboard/userstats": jsonResponse({
+                success: true,
+                result: [{ name: "bob", score: 50, count: 3 }],
+            }),
+            "GET /api/leaderboard/userstats?period=month": jsonResponse({
+                success: true,
+                result: [{ name: "alice", score: 40, count: 2 }],
+            }),
+        });
+
+        expect(await screen.findByText("bob")).toBeInTheDocument();
+
+        await userEvent.click(
+            screen.getByRole("button", { name: "Last month" }),
+        );
+
+        expect(await screen.findByText("alice")).toBeInTheDocument();
+        expect(screen.queryByText("bob")).not.toBeInTheDocument();
+        expect(requestedPaths(fetchMock)).toContain(
+            "/api/leaderboard/userstats?period=month",
+        );
+    });
+
     it("shows the leaderboard by user", async () => {
         const { fetchMock } = renderApp("/leaderboard/users", {
             "GET /api/me": loggedIn(),

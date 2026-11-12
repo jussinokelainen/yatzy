@@ -94,6 +94,53 @@ async fn top_scores_map_a_missing_total_to_zero() {
     assert_eq!(result[0]["name"], "alice");
 }
 
+#[tokio::test]
+async fn top_scores_can_be_filtered_by_period() {
+    const DAY: i64 = 24 * 60 * 60;
+
+    let app = TestApp::new(true).await;
+    let alice = app.create_allowed_user("alice", PASSWORD).await;
+
+    insert_game(&app, alice, 10, 60 * 60).await;
+    insert_game(&app, alice, 20, 3 * DAY).await;
+    insert_game(&app, alice, 30, 10 * DAY).await;
+    insert_game(&app, alice, 40, 40 * DAY).await;
+
+    for (query, expected) in [
+        ("", 4),
+        ("?period=all", 4),
+        ("?period=month", 3),
+        ("?period=week", 2),
+        ("?period=24h", 1),
+        ("?period=day", 1),
+    ] {
+        let response = app.get(&format!("/api/leaderboard/topscores{query}")).await;
+
+        assert_eq!(response.status, StatusCode::OK, "query {query}");
+        assert_eq!(response.json["success"], true, "query {query}");
+        assert_eq!(
+            response.json["result"].as_array().unwrap().len(),
+            expected,
+            "query {query}"
+        );
+    }
+
+    let response = app.get("/api/leaderboard/topscores?period=week").await;
+    let result = response.json["result"].as_array().unwrap();
+    assert_eq!(result[0]["score"], 20);
+    assert_eq!(result[1]["score"], 10);
+}
+
+#[tokio::test]
+async fn top_scores_reject_an_unknown_period() {
+    let app = TestApp::new(true).await;
+
+    let response = app.get("/api/leaderboard/topscores?period=year").await;
+
+    assert_eq!(response.status, StatusCode::BAD_REQUEST);
+    assert_eq!(response.error(), "invalid leaderboard period");
+}
+
 // ----- user stats -----------------------------------------------------------
 
 #[tokio::test]
@@ -139,6 +186,60 @@ async fn user_stats_group_games_by_user() {
     assert_eq!(result[1]["name"], "alice");
     assert_eq!(result[1]["score"], 40);
     assert_eq!(result[1]["count"], 3);
+}
+
+#[tokio::test]
+async fn user_stats_can_be_filtered_by_period() {
+    const DAY: i64 = 24 * 60 * 60;
+
+    let app = TestApp::new(true).await;
+    let alice = app.create_allowed_user("alice", PASSWORD).await;
+    let bob = app.create_allowed_user("bob", PASSWORD).await;
+
+    insert_game(&app, alice, 100, 60 * 60).await;
+    insert_game(&app, alice, 50, 10 * DAY).await;
+    insert_game(&app, alice, 80, 40 * DAY).await;
+    insert_game(&app, bob, 90, 40 * DAY).await;
+
+    let result = |response: &crate::test_support::TestResponse| {
+        response.json["result"].as_array().unwrap().clone()
+    };
+
+    let response = app.get("/api/leaderboard/userstats").await;
+    let all = result(&response);
+    assert_eq!(all.len(), 2);
+    assert_eq!(all[0]["name"], "alice");
+    assert_eq!(all[0]["score"], 100);
+    assert_eq!(all[0]["count"], 3);
+
+    let response = app.get("/api/leaderboard/userstats?period=month").await;
+    let month = result(&response);
+    assert_eq!(month.len(), 1);
+    assert_eq!(month[0]["name"], "alice");
+    assert_eq!(month[0]["score"], 100);
+    assert_eq!(month[0]["count"], 2);
+
+    let response = app.get("/api/leaderboard/userstats?period=week").await;
+    let week = result(&response);
+    assert_eq!(week.len(), 1);
+    assert_eq!(week[0]["name"], "alice");
+    assert_eq!(week[0]["count"], 1);
+
+    let response = app.get("/api/leaderboard/userstats?period=24h").await;
+    let day = result(&response);
+    assert_eq!(day.len(), 1);
+    assert_eq!(day[0]["name"], "alice");
+    assert_eq!(day[0]["count"], 1);
+}
+
+#[tokio::test]
+async fn user_stats_reject_an_unknown_period() {
+    let app = TestApp::new(true).await;
+
+    let response = app.get("/api/leaderboard/userstats?period=year").await;
+
+    assert_eq!(response.status, StatusCode::BAD_REQUEST);
+    assert_eq!(response.error(), "invalid leaderboard period");
 }
 
 #[tokio::test]
