@@ -5,8 +5,8 @@ import {
     makeGETrequest,
     makePOSTrequest,
     parseLeaderboardPeriod,
-} from "./requests";
-import { jsonResponse, mockFetch } from "./test/testUtils";
+} from "../requests";
+import { jsonResponse, mockFetch } from "./testUtils";
 
 describe("makeGETrequest", () => {
     it("requests the api path with credentials and json headers", async () => {
@@ -23,7 +23,6 @@ describe("makeGETrequest", () => {
             headers: { "Content-Type": "application/json" },
         });
     });
-
 });
 
 describe("makePOSTrequest", () => {
@@ -76,9 +75,7 @@ describe("makePOSTrequest", () => {
 
 describe("loadLb", () => {
     it("loads the top scores leaderboard", async () => {
-        const result = [
-            { name: "alice", score: 42, time: "01-01-2026" },
-        ];
+        const result = [{ name: "alice", score: 42, time: "01-01-2026" }];
         const fetchMock = mockFetch({
             "GET /api/leaderboard/topscores": jsonResponse({
                 success: true,
@@ -97,9 +94,7 @@ describe("loadLb", () => {
     });
 
     it("loads the user leaderboard", async () => {
-        const result = [
-            { name: "bob", score: 50, count: 3 },
-        ];
+        const result = [{ name: "bob", score: 50, count: 3 }];
         const fetchMock = mockFetch({
             "GET /api/leaderboard/userstats": jsonResponse({
                 success: true,

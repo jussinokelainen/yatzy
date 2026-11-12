@@ -4,15 +4,12 @@ import type { ComponentProps } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { makeGETrequest, makePOSTrequest } from "./requests";
-import { getScores, Scoreboard } from "./scoreboard";
-import {
-    setDiceRolling,
-    setRollCountGlobal,
-} from "./gameState";
-import { jsonResponse } from "./test/testUtils";
+import { makeGETrequest, makePOSTrequest } from "../requests";
+import { getScores, Scoreboard } from "../scoreboard";
+import { setDiceRolling, setRollCountGlobal } from "../gameState";
+import { jsonResponse } from "./testUtils";
 
-vi.mock("./requests", () => ({
+vi.mock("../requests", () => ({
     makeGETrequest: vi.fn(),
     makePOSTrequest: vi.fn(),
 }));
@@ -64,9 +61,9 @@ describe("Scoreboard", () => {
     it("renders all fifteen selectable cells", () => {
         renderScoreboard();
 
-        expect(
-            screen.getAllByRole("button", { name: "select" }),
-        ).toHaveLength(15);
+        expect(screen.getAllByRole("button", { name: "select" })).toHaveLength(
+            15,
+        );
         expect(screen.getByText("alice")).toBeInTheDocument();
         expect(screen.getByText("Bonus: 0")).toBeInTheDocument();
         expect(screen.getByText("Total: 0")).toBeInTheDocument();
@@ -142,9 +139,7 @@ describe("selecting a scoreboard item", () => {
         );
 
         await waitFor(() =>
-            expect(postRequest).toHaveBeenCalledWith(
-                "gameapi/selectitem/one",
-            ),
+            expect(postRequest).toHaveBeenCalledWith("gameapi/selectitem/one"),
         );
         expect(scoreboardProps.functions.markSelected).toHaveBeenCalledWith(
             0,
@@ -199,7 +194,9 @@ describe("selecting a scoreboard item", () => {
             });
         }
 
-        expect(scoreboardProps.functions.markSelected).toHaveBeenCalledTimes(15);
+        expect(scoreboardProps.functions.markSelected).toHaveBeenCalledTimes(
+            15,
+        );
     });
 
     it("does nothing before the dice have been rolled", async () => {

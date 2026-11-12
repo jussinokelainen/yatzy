@@ -3,15 +3,19 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import App from "./App";
-import { isDiceRolling, setDiceRolling, setRollCountGlobal } from "./gameState";
+import App from "../App";
+import {
+    isDiceRolling,
+    setDiceRolling,
+    setRollCountGlobal,
+} from "../gameState";
 import {
     jsonResponse,
     mockFetch,
     startGameResponse,
     textResponse,
     type FetchRoutes,
-} from "./test/testUtils";
+} from "./testUtils";
 
 const loggedOut = () => jsonResponse({ logged_in: false });
 const loggedIn = (username = "alice", allowed = true) =>
@@ -101,7 +105,9 @@ describe("session and routing", () => {
             await screen.findByText("Your account is currently disabled"),
         ).toBeInTheDocument();
         expect(screen.getByText("Logged in as alice")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
+        expect(
+            screen.getByRole("button", { name: "Log out" }),
+        ).toBeInTheDocument();
         expect(requestedPaths(fetchMock)).not.toContain(
             "/gameapi/checkexistingprogress",
         );
@@ -562,7 +568,9 @@ describe("dice", () => {
         await userEvent.click(die!);
 
         expect(
-            requestedPaths(fetchMock).filter((path) => path.includes("lockdice")),
+            requestedPaths(fetchMock).filter((path) =>
+                path.includes("lockdice"),
+            ),
         ).toHaveLength(0);
         expect(container.querySelectorAll(".locked")).toHaveLength(0);
     });
@@ -576,10 +584,7 @@ describe("dice", () => {
             "GET /gameapi/start": jsonResponse(
                 startGameResponse({ dice: [1, 2, 3, 4, 5] }),
             ),
-            "POST /gameapi/lockdice/0": jsonResponse(
-                { error: "expired" },
-                401,
-            ),
+            "POST /gameapi/lockdice/0": jsonResponse({ error: "expired" }, 401),
         });
 
         await screen.findByRole("button", { name: "Roll" });
@@ -720,9 +725,7 @@ describe("leaderboards", () => {
             "GET /api/me": loggedOut(),
             "GET /api/leaderboard/topscores": jsonResponse({
                 success: true,
-                result: [
-                    { name: "alice", score: 42, time: "01-01-2026" },
-                ],
+                result: [{ name: "alice", score: 42, time: "01-01-2026" }],
             }),
             "GET /api/leaderboard/topscores?period=week": jsonResponse({
                 success: true,
@@ -824,5 +827,4 @@ describe("leaderboards", () => {
             "/api/leaderboard/userstats",
         );
     });
-
 });

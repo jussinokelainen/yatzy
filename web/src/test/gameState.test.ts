@@ -7,7 +7,7 @@ import {
     MAXROUND,
     setDiceRolling,
     setRollCountGlobal,
-} from "./gameState";
+} from "../gameState";
 
 beforeEach(() => {
     setDiceRolling(false);
