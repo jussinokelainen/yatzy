@@ -20,8 +20,8 @@ struct StartResponse {
     subtotal: i32,
 }
 
-// Function that checks whether the user of the request has
-// an ongoing game they have already played at least one round of
+/// Function that checks whether the user of the request has
+/// an ongoing game they have already played at least one round of
 pub async fn check_existing_progress(
     State(state): State<AppState>,
     Extension(user): Extension<UserInfo>,
@@ -34,9 +34,9 @@ pub async fn check_existing_progress(
     ok_json(serde_json::json!({ "exists": exists }))
 }
 
-// Start a game for the user of the request, loads their ongoing
-// game if they have one, otherwise a new empty game is created.
-// The response contains the whole state of the game.
+/// Start a game for the user of the request, loads their ongoing
+/// game if they have one, otherwise a new empty game is created.
+/// The response contains the whole state of the game.
 pub async fn start_game(
     State(state): State<AppState>,
     Extension(user): Extension<UserInfo>,
@@ -78,7 +78,7 @@ pub async fn start_game(
     })
 }
 
-// Rolls the dice for the user of the request, returns them to the caller as JSON
+/// Rolls the dice for the user of the request, returns them to the caller as JSON
 pub async fn roll_dice(
     State(state): State<AppState>,
     Extension(user): Extension<UserInfo>,
@@ -110,9 +110,9 @@ pub async fn roll_dice(
     }))
 }
 
-// Loads data of the ongoing game and returns it as the http response.
-// Falls back to the most recently finished game, so the final score
-// can still be read after the game has ended.
+/// Loads data of the ongoing game and returns it as the http response.
+/// Falls back to the most recently finished game, so the final score
+/// can still be read after the game has ended.
 pub async fn get_game_stats(
     State(state): State<AppState>,
     Extension(user): Extension<UserInfo>,

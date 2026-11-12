@@ -11,7 +11,7 @@ use crate::{AppState, error_response, ok_json};
 
 pub type DbResult<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
-// Errors of creating an account, mirroring the ones the original server used
+/// Errors of creating an account, mirroring the ones the original server used
 #[derive(Debug)]
 pub enum CreateUserError {
     InvalidInput,
@@ -19,7 +19,7 @@ pub enum CreateUserError {
     Other(Box<dyn std::error::Error + Send + Sync>),
 }
 
-// Errors of checking a login, mirroring the ones the original server used
+/// Errors of checking a login, mirroring the ones the original server used
 #[derive(Debug)]
 pub enum AuthenticateError {
     InvalidInput,
@@ -59,9 +59,9 @@ const SAVE_GAME_SQL: &str = "
 	RETURNING id;
 ";
 
-// Creates an account for the given username and password and
-// returns the id of the new user. New accounts are not allowed
-// to play yet unless ALLOW_NEW_USERS is set.
+/// Creates an account for the given username and password and
+/// returns the id of the new user. New accounts are not allowed
+/// to play yet unless ALLOW_NEW_USERS is set.
 pub async fn create_user(
     state: &AppState,
     username: &str,
@@ -106,10 +106,10 @@ pub async fn create_user(
     }
 }
 
-// Looks up a user by username and checks the given password
-// against the stored hash. Returns InvalidInput both when the
-// user does not exist and when the password is wrong, so the
-// caller cannot tell the two apart.
+/// Looks up a user by username and checks the given password
+/// against the stored hash. Returns InvalidInput both when the
+/// user does not exist and when the password is wrong, so the
+/// caller cannot tell the two apart.
 pub async fn authenticate_user(
     state: &AppState,
     username: &str,
@@ -155,8 +155,8 @@ pub async fn authenticate_user(
     })
 }
 
-// Adds a new ongoing game for the given user, or returns the
-// existing one if the user already has a game in progress
+/// Adds a new ongoing game for the given user, or returns the
+/// existing one if the user already has a game in progress
 pub async fn create_active_game(state: &AppState, user_id: i64) -> DbResult<GameData> {
     let client = state.pool.get().await?;
     let row = client
@@ -177,18 +177,18 @@ pub async fn create_active_game(state: &AppState, user_id: i64) -> DbResult<Game
     })
 }
 
-// Load the ongoing game of the given user. Returns
-// Ok(None) when the user has no game in progress.
-// In the scores array a NULL value means the item has not
-// been selected yet, so the scores with NULLs replaced by 0
-// and the selected item flags are read from the same array.
+/// Load the ongoing game of the given user. Returns
+/// Ok(None) when the user has no game in progress.
+/// In the scores array a NULL value means the item has not
+/// been selected yet, so the scores with NULLs replaced by 0
+/// and the selected item flags are read from the same array.
 pub async fn load_active_game(state: &AppState, user_id: i64) -> DbResult<Option<GameData>> {
     load_game(state, user_id, LOAD_ACTIVE_GAME_SQL).await
 }
 
-// Load the most recently finished game of the given user.
-// Used to answer requests that happen right after the
-// ongoing game has been finished.
+/// Load the most recently finished game of the given user.
+/// Used to answer requests that happen right after the
+/// ongoing game has been finished.
 pub async fn load_latest_finished_game(
     state: &AppState,
     user_id: i64,
@@ -228,8 +228,8 @@ async fn load_game(state: &AppState, user_id: i64, sql: &str) -> DbResult<Option
     Ok(Some(game))
 }
 
-// Saves the state of the given user's ongoing game,
-// or edits the existing one if there is one
+/// Saves the state of the given user's ongoing game,
+/// or edits the existing one if there is one
 pub async fn save_game(state: &AppState, game: &GameData) -> DbResult<i64> {
     // Items that have not been selected yet are stored as NULLs
     let scores: Vec<Option<i32>> = game
@@ -259,11 +259,11 @@ pub async fn save_game(state: &AppState, game: &GameData) -> DbResult<i64> {
     Ok(row.get(0))
 }
 
-// Sets the lock of a single dice of the ongoing game of the given
-// user and returns the lock states of all five dice. Only that one
-// dice is written, so a request for another dice that is being
-// handled at the same time can not be overwritten with an older
-// array. Returns Ok(None) when the user has no game in progress.
+/// Sets the lock of a single dice of the ongoing game of the given
+/// user and returns the lock states of all five dice. Only that one
+/// dice is written, so a request for another dice that is being
+/// handled at the same time can not be overwritten with an older
+/// array. Returns Ok(None) when the user has no game in progress.
 pub async fn set_dice_lock(
     state: &AppState,
     user_id: i64,
@@ -293,7 +293,7 @@ pub async fn set_dice_lock(
     }))
 }
 
-// Delete the ongoing game of the given user
+/// Delete the ongoing game of the given user
 pub async fn delete_active_game(state: &AppState, user_id: i64) -> DbResult<()> {
     let client = state.pool.get().await?;
     client
@@ -305,8 +305,8 @@ pub async fn delete_active_game(state: &AppState, user_id: i64) -> DbResult<()> 
     Ok(())
 }
 
-// Marks the ongoing game of the given user as finished
-// and stores its total score
+/// Marks the ongoing game of the given user as finished
+/// and stores its total score
 pub async fn finish_game(state: &AppState, user_id: i64, total_score: i32) -> DbResult<()> {
     let client = state.pool.get().await?;
     client
@@ -334,7 +334,7 @@ pub struct UserStat {
     pub count: i64,
 }
 
-// Get the 20 best finished games with the username of their player
+/// Get the 20 best finished games with the username of their player
 pub async fn top_scores(State(state): State<AppState>) -> Response {
     let result = match fetch_top_scores(&state).await {
         Ok(result) => result,
@@ -385,8 +385,8 @@ async fn fetch_top_scores(state: &AppState) -> DbResult<Vec<TopScore>> {
         .collect())
 }
 
-// Get the username, best score and games played
-// of every user that has finished games
+/// Get the username, best score and games played
+/// of every user that has finished games
 pub async fn user_stats(State(state): State<AppState>) -> Response {
     let result = match fetch_user_stats(&state).await {
         Ok(result) => result,

@@ -2,8 +2,8 @@ use std::collections::HashMap;
 
 use crate::userdata::GameData;
 
-// Function that returns the values of the dice
-// of the given game as a sorted array
+/// Function that returns the values of the dice
+/// of the given game as a sorted array
 fn get_dice_values_array(game: &GameData) -> [i32; 5] {
     let mut values_array = [0; 5];
     for (i, die) in game.dice.iter().enumerate() {
@@ -13,8 +13,8 @@ fn get_dice_values_array(game: &GameData) -> [i32; 5] {
     values_array
 }
 
-// Function that calculates how many times each number
-// appeared in the given array
+/// Function that calculates how many times each number
+/// appeared in the given array
 fn get_frequency_map(arr: [i32; 5]) -> HashMap<i32, i32> {
     let mut freq_map = HashMap::new();
     for &i in &arr {
@@ -23,8 +23,8 @@ fn get_frequency_map(arr: [i32; 5]) -> HashMap<i32, i32> {
     freq_map
 }
 
-// Calculates the sum for all numbers given as val in
-// the dice of the given game
+/// Calculates the sum for all numbers given as val in
+/// the dice of the given game
 fn calculate_numbers(dicearr: [i32; 5], val: i32) -> i32 {
     let mut sum = 0;
 
@@ -126,10 +126,10 @@ fn calculate_quintuples(dicearr: [i32; 5]) -> i32 {
     0
 }
 
-// Switch function used to calculate the correct value
-// for a selected item, so each 15 items dont need their own
-// functions. Returns the calculated value and the index of
-// the item in the score row.
+/// Switch function used to calculate the correct value
+/// for a selected item, so each 15 items dont need their own
+/// functions. Returns the calculated value and the index of
+/// the item in the score row.
 pub fn calculate_item(item: &str, game: &GameData) -> Option<(i32, usize)> {
     let dicearr = get_dice_values_array(game);
 

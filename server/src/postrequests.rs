@@ -10,16 +10,16 @@ use crate::logging;
 use crate::userdata::{UserInfo, calculate_total, reset_dice};
 use crate::{AppState, MAX_ROUND, error_response, ok_json};
 
-// Request body of the lockdice route. A pointer like behaviour is
-// wanted so that a missing value can be told apart from a request
-// that explicitly wants the dice unlocked.
+/// Request body of the lockdice route. A pointer like behaviour is
+/// wanted so that a missing value can be told apart from a request
+/// that explicitly wants the dice unlocked.
 #[derive(Deserialize)]
 struct LockRequest {
     #[serde(default)]
     locked: Option<bool>,
 }
 
-// Delete ongoing game data for the user of the request
+/// Delete ongoing game data for the user of the request
 pub async fn restart_game(
     State(state): State<AppState>,
     Extension(user): Extension<UserInfo>,
@@ -33,13 +33,13 @@ pub async fn restart_game(
     ok_json(serde_json::json!({ "success": true }))
 }
 
-// Sets the lock of the dice given as path parameter for the user of the
-// request to the value given in the request body. The lock is set
-// instead of toggled so that sending the same request again, which
-// happens when an answer is slow or lost and the player presses the
-// button a second time, leaves the same state behind instead of
-// flipping the dice once more. The state that was saved is returned
-// so the client can show exactly what the server has.
+/// Sets the lock of the dice given as path parameter for the user of the
+/// request to the value given in the request body. The lock is set
+/// instead of toggled so that sending the same request again, which
+/// happens when an answer is slow or lost and the player presses the
+/// button a second time, leaves the same state behind instead of
+/// flipping the dice once more. The state that was saved is returned
+/// so the client can show exactly what the server has.
 pub async fn lock_dice(
     State(state): State<AppState>,
     Extension(user): Extension<UserInfo>,
@@ -74,9 +74,9 @@ pub async fn lock_dice(
     }))
 }
 
-// Saves the selected scoreboard item for the user of the request.
-// The value of the item is calculated from the dice of their
-// ongoing game. Selecting the last item also finishes the game.
+/// Saves the selected scoreboard item for the user of the request.
+/// The value of the item is calculated from the dice of their
+/// ongoing game. Selecting the last item also finishes the game.
 pub async fn select_item(
     State(state): State<AppState>,
     Extension(user): Extension<UserInfo>,

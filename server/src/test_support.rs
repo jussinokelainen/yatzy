@@ -1,11 +1,10 @@
-// Helpers shared by the HTTP level tests. They build the real router with a
-// real database connection. Every test gets its own postgres schema, so tests
-// can run in parallel and never see each other's data.
+/// Helpers shared by the HTTP level tests. They build the real router with a
+/// real database connection. Every test gets its own postgres schema, so tests
+/// can run in parallel and never see each other's data.
 //
-// By default the tests use the database described by the .env file (or the
-// DATABASE_* variables) on localhost. `server/test.sh` starts a throwaway
-// postgres container and points the tests at it with TEST_DATABASE_URL.
-
+/// By default the tests use the database described by the .env file (or the
+/// DATABASE_* variables) on localhost. `server/test.sh` starts a throwaway
+/// postgres container and points the tests at it with TEST_DATABASE_URL.
 use std::fs;
 use std::path::Path;
 use std::sync::Once;

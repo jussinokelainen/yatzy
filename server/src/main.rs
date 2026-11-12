@@ -25,13 +25,13 @@ use tower_http::catch_panic::CatchPanicLayer;
 use tower_http::compression::CompressionLayer;
 use tower_http::services::{ServeDir, ServeFile};
 
-// Amount of rounds after which a game is over
+/// Amount of rounds after which a game is over
 pub const MAX_ROUND: i32 = 15;
 
-// Directory of the frontend build
+/// Directory of the frontend build
 const WEB_DIST: &str = "web/dist";
 
-// State that the request handlers and middlewares need
+/// State that the request handlers and middlewares need
 #[derive(Clone)]
 pub struct AppState {
     pub pool: deadpool_postgres::Pool,
@@ -66,7 +66,7 @@ async fn main() {
     .unwrap_or_else(|err| panic!("server error: {}", err));
 }
 
-// Same values the original server accepted for a flag
+/// Same values the original server accepted for a flag
 fn env_flag(name: &str) -> bool {
     parse_flag(&std::env::var(name).unwrap_or_default())
 }
@@ -75,8 +75,8 @@ fn parse_flag(value: &str) -> bool {
     matches!(value, "1" | "t" | "T" | "TRUE" | "true" | "True")
 }
 
-// Connects to the database the connection details of which
-// are given in the environment
+/// Connects to the database the connection details of which
+/// are given in the environment
 fn database_pool() -> deadpool_postgres::Pool {
     database_pool_with(
         &std::env::var("DATABASE_USER").unwrap_or_default(),
@@ -171,10 +171,10 @@ fn router(state: AppState) -> Router {
         .with_state(state)
 }
 
-// Everything that is not an api route or a file in web/dist is
-// handled by the frontend itself, which reads the url and shows
-// the matching screen (for example /login or /game). Without this
-// opening those urls directly would answer with a 404.
+/// Everything that is not an api route or a file in web/dist is
+/// handled by the frontend itself, which reads the url and shows
+/// the matching screen (for example /login or /game). Without this
+/// opening those urls directly would answer with a 404.
 async fn page(request: Request) -> Response {
     page_from(WEB_DIST, request).await
 }
@@ -207,12 +207,12 @@ async fn page_from(dist: &str, request: Request) -> Response {
     response
 }
 
-// Helper for replying with an error the same way the original server did
+/// Helper for replying with an error the same way the original server did
 pub fn error_response(status: StatusCode, message: &str) -> Response {
     (status, axum::Json(serde_json::json!({ "error": message }))).into_response()
 }
 
-// Helper for replying with a successful json response
+/// Helper for replying with a successful json response
 pub fn ok_json<T: Serialize>(value: T) -> Response {
     (StatusCode::OK, axum::Json(value)).into_response()
 }

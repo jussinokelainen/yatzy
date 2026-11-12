@@ -1,6 +1,6 @@
-// Struct used for handling ongoing games' data.
-// scores and clicked mirror the scores array of the games database
-// table, where a NULL value means the item has not been selected yet.
+/// Struct used for handling ongoing games' data.
+/// scores and clicked mirror the scores array of the games database
+/// table, where a NULL value means the item has not been selected yet.
 #[derive(Clone, Default)]
 pub struct GameData {
     // Kept like in the original server, the row is written but
@@ -16,15 +16,15 @@ pub struct GameData {
     pub roll_count: i32,
 }
 
-// Struct used by GameData to store dice state
+/// Struct used by GameData to store dice state
 #[derive(Clone, Copy, Default)]
 pub struct DiceData {
     pub value: i32,
     pub locked: bool,
 }
 
-// Struct describing a logged in user, filled from
-// the sessions and users database tables
+/// Struct describing a logged in user, filled from
+/// the sessions and users database tables
 #[derive(Clone)]
 pub struct UserInfo {
     pub id: i64,
@@ -32,7 +32,7 @@ pub struct UserInfo {
     pub allowed: bool,
 }
 
-// Resets the dice of the given game to unlocked and 0
+/// Resets the dice of the given game to unlocked and 0
 pub fn reset_dice(game: &mut GameData) {
     for die in &mut game.dice {
         die.value = 0;
@@ -40,8 +40,8 @@ pub fn reset_dice(game: &mut GameData) {
     }
 }
 
-// Function to calculate the total and subtotal of the given game
-// returns (total, subTotal)
+/// Function to calculate the total and subtotal of the given game
+/// returns (total, subTotal)
 pub fn calculate_total(game: &GameData) -> (i32, i32) {
     let mut total = 0;
     let mut sub_total = 0;

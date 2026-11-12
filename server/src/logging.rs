@@ -15,9 +15,9 @@ struct Logger {
 
 static LOGGER: OnceLock<Logger> = OnceLock::new();
 
-// Opens the log file of this run in the logs directory. Every line that
-// gets logged is written to the file and to stdout, like the original
-// server did. Like there, a missing logs directory is a panic.
+/// Opens the log file of this run in the logs directory. Every line that
+/// gets logged is written to the file and to stdout, like the original
+/// server did. Like there, a missing logs directory is a panic.
 pub fn setup() {
     setup_in("/logs");
 }
@@ -36,7 +36,7 @@ fn setup_in(directory: &str) {
     });
 }
 
-// Writes a single line to stdout and the log file
+/// Writes a single line to stdout and the log file
 pub fn raw(line: &str) {
     println!("{}", line);
 
@@ -47,7 +47,7 @@ pub fn raw(line: &str) {
     }
 }
 
-// Print helper functions matching the original server
+/// Print helper functions matching the original server
 #[allow(dead_code)]
 pub fn ok(msg: &str) {
     tagged("\x1b[32m OK \x1b[0m", msg)
@@ -70,8 +70,8 @@ fn tagged(tag: &str, msg: &str) {
     ));
 }
 
-// Middleware that writes one line per request to the log, in the
-// same style the original server used
+/// Middleware that writes one line per request to the log, in the
+/// same style the original server used
 pub async fn log_request(request: Request, next: Next) -> Response {
     let start = Instant::now();
     let method = request.method().clone();
@@ -94,8 +94,8 @@ pub async fn log_request(request: Request, next: Next) -> Response {
     response
 }
 
-// The address the request came from, preferring what a proxy in front
-// of the server reports, like the original server did
+/// The address the request came from, preferring what a proxy in front
+/// of the server reports, like the original server did
 fn client_ip(request: &Request) -> String {
     for name in ["x-forwarded-for", "x-real-ip"] {
         if let Some(value) = request.headers().get(name).and_then(|v| v.to_str().ok()) {

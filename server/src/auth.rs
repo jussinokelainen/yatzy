@@ -17,18 +17,18 @@ use crate::logging;
 use crate::userdata::UserInfo;
 use crate::{AppState, error_response};
 
-// Name of the cookie that holds the session token
+/// Name of the cookie that holds the session token
 const SESSION_COOKIE_NAME: &str = "yatzy_session";
-// How long a session stays valid: 30 days in seconds
+/// How long a session stays valid: 30 days in seconds
 const SESSION_DURATION: i64 = 30 * 24 * 60 * 60;
 
-// Errors of loading a session
+/// Errors of loading a session
 pub enum SessionError {
     NotFound,
     Other(Box<dyn Error + Send + Sync>),
 }
 
-// Request body shared by the login and register handlers
+/// Request body shared by the login and register handlers
 #[derive(Deserialize, Default)]
 #[serde(default)]
 pub struct AuthRequest {
@@ -36,7 +36,7 @@ pub struct AuthRequest {
     pub password: String,
 }
 
-// Response shared by the login and register handlers
+/// Response shared by the login and register handlers
 #[derive(Serialize)]
 pub struct AuthResponse {
     pub success: bool,
@@ -44,18 +44,18 @@ pub struct AuthResponse {
     pub allowed: bool,
 }
 
-// Returns true when the cookie should only be sent over https.
-// The COOKIE_SECURE environment variable overrides the detection, with
-// "true" always enabling it and "false" always disabling it. When the
-// variable is not set, it is detected from the request, so the cookie
-// works both when the server is served over https and when it is used
-// over plain http in a local network.
+/// Returns true when the cookie should only be sent over https.
+/// The COOKIE_SECURE environment variable overrides the detection, with
+/// "true" always enabling it and "false" always disabling it. When the
+/// variable is not set, it is detected from the request, so the cookie
+/// works both when the server is served over https and when it is used
+/// over plain http in a local network.
 fn cookie_secure(headers: &HeaderMap) -> bool {
     cookie_secure_with(headers, std::env::var("COOKIE_SECURE").ok().as_deref())
 }
 
-// Same as cookie_secure, with the value of the environment variable passed in
-// so the decision can be tested without changing process wide state.
+/// Same as cookie_secure, with the value of the environment variable passed in
+/// so the decision can be tested without changing process wide state.
 fn cookie_secure_with(headers: &HeaderMap, override_value: Option<&str>) -> bool {
     match override_value.unwrap_or_default().to_lowercase().as_str() {
         "true" => return true,
@@ -71,9 +71,9 @@ fn cookie_secure_with(headers: &HeaderMap, override_value: Option<&str>) -> bool
         .is_some_and(|value| value.eq_ignore_ascii_case("https"))
 }
 
-// Generates a random session token to use as a login credential.
-// Only the hash of the token gets stored, so a leaked database
-// does not leak usable session tokens.
+/// Generates a random session token to use as a login credential.
+/// Only the hash of the token gets stored, so a leaked database
+/// does not leak usable session tokens.
 fn new_session_token() -> String {
     let mut buf = [0u8; 32];
     rand::rng().fill_bytes(&mut buf);
@@ -84,13 +84,13 @@ fn hash_token(token: &str) -> Vec<u8> {
     Sha256::digest(token.as_bytes()).to_vec()
 }
 
-// Cheap sanity check for the token read from a cookie,
-// the real check happens against the database
+/// Cheap sanity check for the token read from a cookie,
+/// the real check happens against the database
 fn looks_like_session_token(token: &str) -> bool {
     (20..=128).contains(&token.len())
 }
 
-// Reads the session token out of the cookie header of a request
+/// Reads the session token out of the cookie header of a request
 fn session_token(headers: &HeaderMap) -> Option<String> {
     for value in headers.get_all(header::COOKIE) {
         let Ok(value) = value.to_str() else {
@@ -109,7 +109,7 @@ fn session_token(headers: &HeaderMap) -> Option<String> {
     None
 }
 
-// Builds the Set-Cookie value that hands the session token to the browser
+/// Builds the Set-Cookie value that hands the session token to the browser
 fn session_cookie(token: &str, secure: bool) -> String {
     let expires = (Utc::now() + Duration::seconds(SESSION_DURATION))
         .format("%a, %d %b %Y %H:%M:%S GMT")
@@ -126,7 +126,7 @@ fn session_cookie(token: &str, secure: bool) -> String {
     value
 }
 
-// Builds the Set-Cookie value that removes the cookie from the browser
+/// Builds the Set-Cookie value that removes the cookie from the browser
 fn cleared_session_cookie(secure: bool) -> String {
     let mut value = format!(
         "{}=; Path=/; Max-Age=-1; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax",
@@ -145,8 +145,8 @@ fn append_cookie(response: &mut Response, value: String) {
     }
 }
 
-// Creates a new session for the given user and
-// returns the token to give to the browser
+/// Creates a new session for the given user and
+/// returns the token to give to the browser
 async fn create_session(
     state: &AppState,
     user_id: i64,
@@ -166,8 +166,8 @@ async fn create_session(
     Ok(token)
 }
 
-// Loads the user the given session token belongs to.
-// Expired sessions are removed and reported as not found.
+/// Loads the user the given session token belongs to.
+/// Expired sessions are removed and reported as not found.
 async fn get_session_user(state: &AppState, token: &str) -> Result<UserInfo, SessionError> {
     let hash = hash_token(token);
 
@@ -213,7 +213,7 @@ async fn get_session_user(state: &AppState, token: &str) -> Result<UserInfo, Ses
     })
 }
 
-// Removes the session belonging to the given token
+/// Removes the session belonging to the given token
 async fn delete_session(state: &AppState, token: &str) -> DbResult<()> {
     let hash = hash_token(token);
     let client = state.pool.get().await?;
@@ -223,9 +223,9 @@ async fn delete_session(state: &AppState, token: &str) -> DbResult<()> {
     Ok(())
 }
 
-// Middleware that makes sure the request comes from a logged in user
-// whose account is allowed to play. The user is read from the session
-// cookie, and requests without a valid session get rejected with a 401.
+/// Middleware that makes sure the request comes from a logged in user
+/// whose account is allowed to play. The user is read from the session
+/// cookie, and requests without a valid session get rejected with a 401.
 pub async fn require_session(
     State(state): State<AppState>,
     mut request: Request,
@@ -265,8 +265,8 @@ pub async fn require_session(
     next.run(request).await
 }
 
-// Creates an account for the given username and password and logs the new
-// user in. New accounts can only play right away when ALLOW_NEW_USERS is set.
+/// Creates an account for the given username and password and logs the new
+/// user in. New accounts can only play right away when ALLOW_NEW_USERS is set.
 pub async fn register(State(state): State<AppState>, headers: HeaderMap, body: Bytes) -> Response {
     let request: AuthRequest = match serde_json::from_slice(&body) {
         Ok(request) => request,
@@ -322,8 +322,8 @@ pub async fn register(State(state): State<AppState>, headers: HeaderMap, body: B
     response
 }
 
-// Logs the user in by checking the given password against
-// the stored hash and creating a new session for them
+/// Logs the user in by checking the given password against
+/// the stored hash and creating a new session for them
 pub async fn login(State(state): State<AppState>, headers: HeaderMap, body: Bytes) -> Response {
     let request: AuthRequest = match serde_json::from_slice(&body) {
         Ok(request) => request,
@@ -370,7 +370,7 @@ pub async fn login(State(state): State<AppState>, headers: HeaderMap, body: Byte
     response
 }
 
-// Logs the user out by removing their session
+/// Logs the user out by removing their session
 pub async fn logout(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Some(token) = session_token(&headers)
         && looks_like_session_token(&token)
@@ -389,10 +389,10 @@ pub async fn logout(State(state): State<AppState>, headers: HeaderMap) -> Respon
     response
 }
 
-// Returns the logged in user of the request, if any.
-// Unlike the game routes this never rejects the request,
-// the frontend uses it to decide whether to show the
-// login screen or the game.
+/// Returns the logged in user of the request, if any.
+/// Unlike the game routes this never rejects the request,
+/// the frontend uses it to decide whether to show the
+/// login screen or the game.
 pub async fn me(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let not_logged_in = || Json(serde_json::json!({ "logged_in": false }));
 
