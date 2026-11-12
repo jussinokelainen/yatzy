@@ -765,31 +765,30 @@ const App = () => {
                     </tr>
                     <tr>
                         <td colSpan={lbWidth} className="leaderboard-filters">
-                            <div
-                                className="leaderboard-filter-buttons"
-                                role="group"
-                                aria-label="Leaderboard period"
-                            >
-                                {leaderboardPeriods.map((option) => (
-                                    <button
-                                        key={option.value}
-                                        type="button"
-                                        className={
-                                            option.value === leaderboardPeriod
-                                                ? "leaderboard-filter leaderboard-filter-active"
-                                                : "leaderboard-filter"
-                                        }
-                                        aria-pressed={
-                                            option.value === leaderboardPeriod
-                                        }
-                                        onClick={() =>
-                                            setLeaderboardPeriod(option.value)
-                                        }
-                                    >
-                                        {option.label}
-                                    </button>
-                                ))}
-                            </div>
+                            <label className="leaderboard-filter-label">
+                                <span>Show:</span>
+                                <select
+                                    className="leaderboard-filter-select"
+                                    aria-label="Leaderboard period"
+                                    value={leaderboardPeriod}
+                                    onChange={(event) =>
+                                        setLeaderboardPeriod(
+                                            parseLeaderboardPeriod(
+                                                event.target.value,
+                                            ),
+                                        )
+                                    }
+                                >
+                                    {leaderboardPeriods.map((option) => (
+                                        <option
+                                            key={option.value}
+                                            value={option.value}
+                                        >
+                                            {option.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
                         </td>
                     </tr>
                     <tr>

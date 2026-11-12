@@ -732,18 +732,19 @@ describe("leaderboards", () => {
 
         expect(await screen.findByText("alice")).toBeInTheDocument();
         expect(
-            screen.getByRole("button", { name: "All time" }),
-        ).toHaveAttribute("aria-pressed", "true");
+            screen.getByRole("combobox", { name: "Leaderboard period" }),
+        ).toHaveValue("all");
 
-        await userEvent.click(
-            screen.getByRole("button", { name: "Last week" }),
+        await userEvent.selectOptions(
+            screen.getByRole("combobox", { name: "Leaderboard period" }),
+            "week",
         );
 
         expect(await screen.findByText("bob")).toBeInTheDocument();
         expect(screen.queryByText("alice")).not.toBeInTheDocument();
         expect(
-            screen.getByRole("button", { name: "Last week" }),
-        ).toHaveAttribute("aria-pressed", "true");
+            screen.getByRole("combobox", { name: "Leaderboard period" }),
+        ).toHaveValue("week");
         expect(requestedPaths(fetchMock)).toContain(
             "/api/leaderboard/topscores?period=week",
         );
@@ -760,8 +761,8 @@ describe("leaderboards", () => {
 
         expect(await screen.findByText("carol")).toBeInTheDocument();
         expect(
-            screen.getByRole("button", { name: "Last 24H" }),
-        ).toHaveAttribute("aria-pressed", "true");
+            screen.getByRole("combobox", { name: "Leaderboard period" }),
+        ).toHaveValue("24h");
         expect(requestedPaths(fetchMock)).toContain(
             "/api/leaderboard/topscores?period=24h",
         );
@@ -785,8 +786,9 @@ describe("leaderboards", () => {
 
         expect(await screen.findByText("bob")).toBeInTheDocument();
 
-        await userEvent.click(
-            screen.getByRole("button", { name: "Last month" }),
+        await userEvent.selectOptions(
+            screen.getByRole("combobox", { name: "Leaderboard period" }),
+            "month",
         );
 
         expect(await screen.findByText("alice")).toBeInTheDocument();

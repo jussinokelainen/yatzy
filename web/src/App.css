@@ -68,28 +68,31 @@ body {
 
 .leaderboard-filters {
     padding: 0.25rem;
+    text-align: center;
 }
 
-.leaderboard-filter-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.25rem;
-}
-
-.leaderboard-filter {
-    border: solid 2px rgb(100, 100, 100);
-    border-radius: 0.5rem;
-    background-color: rgba(50, 50, 50, 0.75);
+.leaderboard-filter-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
     color: rgb(190, 190, 190);
     font-size: 1rem;
-    padding: 0.25rem 0.5rem;
+}
+
+.leaderboard-filter-select {
+    height: 1.8rem;
+    padding: 0 0.4rem;
+    border: solid 2px rgb(100, 100, 100);
+    border-radius: 0.5rem;
+    background-color: rgb(30, 30, 30);
+    color: rgb(190, 190, 190);
+    font-size: 1rem;
     cursor: pointer;
 }
 
-.leaderboard-filter-active {
-    background-color: rgb(100, 100, 100);
-    color: rgb(240, 240, 240);
+.leaderboard-filter-select:focus-visible {
+    outline: 2px solid rgb(190, 190, 190);
+    outline-offset: 2px;
 }
 
 .gameover-table {
