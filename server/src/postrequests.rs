@@ -2,6 +2,7 @@ use axum::body::Bytes;
 use axum::extract::{Extension, Path, State};
 use axum::http::StatusCode;
 use axum::response::Response;
+use rand::Rng;
 use serde::Deserialize;
 
 use crate::dbapi;
@@ -31,6 +32,38 @@ pub async fn restart_game(
     }
 
     ok_json(serde_json::json!({ "success": true }))
+}
+
+/// Rolls the dice for the user of the request, returns them to the caller as JSON
+pub async fn roll_dice(
+    State(state): State<AppState>,
+    Extension(user): Extension<UserInfo>,
+) -> Response {
+    let Ok(Some(mut current_game)) = dbapi::load_active_game(&state, user.id).await else {
+        return error_response(StatusCode::NOT_FOUND, "no game in progress");
+    };
+
+    // Generate new values for all unlocked dice
+    let mut values = [0; 5];
+    for (i, die) in current_game.dice.iter_mut().enumerate() {
+        if !die.locked {
+            die.value = rand::rng().random_range(1..=6);
+        }
+        values[i] = die.value;
+    }
+
+    current_game.roll_count += 1;
+
+    // Update database to have current dice values,
+    // and return them as the response to the http request
+    if dbapi::save_game(&state, &current_game).await.is_err() {
+        return error_response(StatusCode::INTERNAL_SERVER_ERROR, "could not save game");
+    }
+
+    ok_json(serde_json::json!({
+        "success": true,
+        "values": values,
+    }))
 }
 
 /// Sets the lock of the dice given as path parameter for the user of the

@@ -178,7 +178,7 @@ async fn rolling_without_a_game_returns_not_found() {
     let app = TestApp::new(true).await;
     let (_, cookie) = app.logged_in_user("alice", PASSWORD).await;
 
-    let response = app.get_as("/gameapi/rolldice", &cookie).await;
+    let response = app.post_as("/gameapi/rolldice", &cookie).await;
 
     assert_eq!(response.status, StatusCode::NOT_FOUND);
     assert_eq!(response.error(), "no game in progress");
@@ -190,7 +190,7 @@ async fn rolling_returns_five_dice_and_increments_the_roll_count() {
     let (user_id, cookie) = app.logged_in_user("alice", PASSWORD).await;
     app.get_as("/gameapi/start", &cookie).await;
 
-    let response = app.get_as("/gameapi/rolldice", &cookie).await;
+    let response = app.post_as("/gameapi/rolldice", &cookie).await;
     assert_eq!(response.status, StatusCode::OK);
     assert_eq!(response.json["success"], true);
 
@@ -206,7 +206,7 @@ async fn rolling_returns_five_dice_and_increments_the_roll_count() {
         assert_eq!(die.value, *value as i32);
     }
 
-    let response = app.get_as("/gameapi/rolldice", &cookie).await;
+    let response = app.post_as("/gameapi/rolldice", &cookie).await;
     assert_eq!(response.status, StatusCode::OK);
     assert_eq!(load_game(&app, user_id).await.roll_count, 2);
 }
@@ -224,7 +224,7 @@ async fn rolling_keeps_locked_dice() {
     )
     .await;
 
-    let response = app.get_as("/gameapi/rolldice", &cookie).await;
+    let response = app.post_as("/gameapi/rolldice", &cookie).await;
     let values = values_from(&response.json);
 
     assert_eq!(values[0], 6);

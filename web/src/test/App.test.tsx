@@ -476,7 +476,7 @@ describe("dice", () => {
             "GET /gameapi/start": jsonResponse(
                 startGameResponse({ dice: [1, 1, 1, 1, 1] }),
             ),
-            "GET /gameapi/rolldice": jsonResponse({
+            "POST /gameapi/rolldice": jsonResponse({
                 success: true,
                 values: [6, 6, 6, 6, 6],
             }),
@@ -491,6 +491,10 @@ describe("dice", () => {
             expect(rollCounter(container)).toHaveTextContent("2"),
         );
         expect(requestedPaths(fetchMock)).toContain("/gameapi/rolldice");
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/gameapi/rolldice",
+            expect.objectContaining({ method: "POST" }),
+        );
 
         // Wait for the animation timers to settle
         await waitFor(() => expect(isDiceRolling()).toBe(false), {
@@ -648,7 +652,7 @@ describe("dice", () => {
             "GET /gameapi/start": jsonResponse(
                 startGameResponse({ dice: [1, 1, 1, 1, 1] }),
             ),
-            "GET /gameapi/rolldice": jsonResponse({
+            "POST /gameapi/rolldice": jsonResponse({
                 success: true,
                 values: [6, 6, 6, 6, 6],
             }),

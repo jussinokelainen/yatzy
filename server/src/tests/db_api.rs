@@ -129,7 +129,8 @@ async fn game_handlers_report_database_errors() {
     assert_eq!(response.status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(response.error(), "could not start a game");
 
-    let response = crate::getrequests::roll_dice(State(app.state.clone()), Extension(user())).await;
+    let response =
+        crate::postrequests::roll_dice(State(app.state.clone()), Extension(user())).await;
     let response = TestResponse::from_response(response).await;
     assert_eq!(response.status, StatusCode::NOT_FOUND);
     assert_eq!(response.error(), "no game in progress");
@@ -421,7 +422,7 @@ async fn rolling_reports_a_save_error() {
     )
     .await;
 
-    let response = app.get_as("/gameapi/rolldice", &cookie).await;
+    let response = app.post_as("/gameapi/rolldice", &cookie).await;
 
     assert_eq!(response.status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(response.error(), "could not save game");

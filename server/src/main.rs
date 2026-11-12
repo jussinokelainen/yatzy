@@ -123,13 +123,13 @@ fn router(state: AppState) -> Router {
         .route("/restart", post(postrequests::restart_game))
         .route("/lockdice/{dice}", post(postrequests::lock_dice))
         .route("/selectitem/{what}", post(postrequests::select_item))
+        .route("/rolldice", post(postrequests::roll_dice))
         // GET requests
         .route(
             "/checkexistingprogress",
             get(getrequests::check_existing_progress),
         )
         .route("/start", get(getrequests::start_game))
-        .route("/rolldice", get(getrequests::roll_dice))
         .route("/getgamestats", get(getrequests::get_game_stats))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),

@@ -474,7 +474,7 @@ const App = () => {
             return;
         }
 
-        const response = await makeGETrequest(`gameapi/rolldice`);
+        const response = await makePOSTrequest(`gameapi/rolldice`);
         if (await handleAuthError(response)) {
             return;
         }
