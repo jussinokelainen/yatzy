@@ -1,4 +1,4 @@
-.PHONY: build restart server web clean
+.PHONY: build restart server web test clean
 
 build: server web
 
@@ -35,6 +35,9 @@ web/node_modules: ./web/package-lock.json
 	@printf "\e[31mInstalling node modules...\e[0m\n"
 	@echo
 	@cd ./web/ && npm ci
+
+test:
+	@cd ./server/ && ./test.sh
 
 clean:
 	@printf "\e[31mCleaning up...\e[0m\n"

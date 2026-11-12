@@ -39,6 +39,28 @@ docker compose up --build
 
 can be used.
 
+## Tests
+
+The server has unit tests for the score and game logic and HTTP tests that
+run the real router against a postgres database. Run all of them with:
+
+```
+make test
+```
+
+or directly:
+
+```
+cd server
+./test.sh
+```
+
+`test.sh` starts a throwaway postgres container for the run, so the tests never
+touch the database of a running game. Every test creates its own schema, which
+means the tests can run in parallel. To use an existing database instead, set
+`TEST_DATABASE_URL` (for example
+`postgres://user:password@localhost:5432/postgres`) and run `cargo test`.
+
 ## Accounts
 
 Players log in with an account that they create from the website.

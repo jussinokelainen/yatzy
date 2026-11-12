@@ -12,6 +12,7 @@ use crate::{AppState, error_response, ok_json};
 pub type DbResult<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
 // Errors of creating an account, mirroring the ones the original server used
+#[derive(Debug)]
 pub enum CreateUserError {
     InvalidInput,
     UsernameTaken,
@@ -19,6 +20,7 @@ pub enum CreateUserError {
 }
 
 // Errors of checking a login, mirroring the ones the original server used
+#[derive(Debug)]
 pub enum AuthenticateError {
     InvalidInput,
     Other(Box<dyn std::error::Error + Send + Sync>),

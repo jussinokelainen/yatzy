@@ -51,12 +51,15 @@ pub struct AuthResponse {
 // works both when the server is served over https and when it is used
 // over plain http in a local network.
 fn cookie_secure(headers: &HeaderMap) -> bool {
-    match std::env::var("COOKIE_SECURE")
-        .unwrap_or_default()
-        .to_lowercase()
-    {
-        secure if secure == "true" => return true,
-        secure if secure == "false" => return false,
+    cookie_secure_with(headers, std::env::var("COOKIE_SECURE").ok().as_deref())
+}
+
+// Same as cookie_secure, with the value of the environment variable passed in
+// so the decision can be tested without changing process wide state.
+fn cookie_secure_with(headers: &HeaderMap, override_value: Option<&str>) -> bool {
+    match override_value.unwrap_or_default().to_lowercase().as_str() {
+        "true" => return true,
+        "false" => return false,
         _ => {}
     }
 
@@ -262,8 +265,8 @@ pub async fn require_session(
     next.run(request).await
 }
 
-// Creates an account for the given username and password and
-// logs the new user in. New accounts are not allowed to play yet.
+// Creates an account for the given username and password and logs the new
+// user in. New accounts can only play right away when ALLOW_NEW_USERS is set.
 pub async fn register(State(state): State<AppState>, headers: HeaderMap, body: Bytes) -> Response {
     let request: AuthRequest = match serde_json::from_slice(&body) {
         Ok(request) => request,
@@ -308,7 +311,7 @@ pub async fn register(State(state): State<AppState>, headers: HeaderMap, body: B
         Json(AuthResponse {
             success: true,
             username: request.username.trim().to_string(),
-            allowed: false,
+            allowed: state.allow_new_users,
         }),
     )
         .into_response();
@@ -415,4 +418,161 @@ pub async fn me(State(state): State<AppState>, headers: HeaderMap) -> Response {
         })),
     )
         .into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::HeaderValue;
+
+    fn headers(values: &[(&str, &str)]) -> HeaderMap {
+        let mut headers = HeaderMap::new();
+        for (name, value) in values {
+            let name = header::HeaderName::from_bytes(name.as_bytes()).unwrap();
+            headers.append(name, HeaderValue::from_str(value).unwrap());
+        }
+        headers
+    }
+
+    #[test]
+    fn token_shape_check() {
+        assert!(!looks_like_session_token(""));
+        assert!(!looks_like_session_token(&"a".repeat(19)));
+        assert!(looks_like_session_token(&"a".repeat(20)));
+        assert!(looks_like_session_token(&"a".repeat(128)));
+        assert!(!looks_like_session_token(&"a".repeat(129)));
+    }
+
+    #[test]
+    fn generated_tokens_are_url_safe_and_unique() {
+        let first = new_session_token();
+        let second = new_session_token();
+
+        assert_eq!(first.len(), 43);
+        assert_ne!(first, second);
+        assert!(
+            first
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        );
+    }
+
+    #[test]
+    fn token_hashes_are_deterministic_and_differ() {
+        assert_eq!(hash_token("abc"), hash_token("abc"));
+        assert_ne!(hash_token("abc"), hash_token("abd"));
+        assert_eq!(hash_token("abc").len(), 32);
+    }
+
+    #[test]
+    fn reads_the_session_cookie() {
+        let map = headers(&[("cookie", "yatzy_session=token123")]);
+        assert_eq!(session_token(&map).as_deref(), Some("token123"));
+
+        let map = headers(&[("cookie", "first=1; yatzy_session=token123; last=2")]);
+        assert_eq!(session_token(&map).as_deref(), Some("token123"));
+
+        let map = headers(&[("cookie", "  yatzy_session =  token123  ")]);
+        assert_eq!(session_token(&map).as_deref(), Some("token123"));
+    }
+
+    #[test]
+    fn reads_the_session_cookie_from_any_cookie_header() {
+        let map = headers(&[
+            ("cookie", "first=1"),
+            ("cookie", "yatzy_session=second"),
+            ("cookie", "yatzy_session=third"),
+        ]);
+        assert_eq!(session_token(&map).as_deref(), Some("second"));
+    }
+
+    #[test]
+    fn ignores_missing_other_and_malformed_cookies() {
+        let empty = HeaderMap::new();
+        assert_eq!(session_token(&empty), None);
+
+        let map = headers(&[("cookie", "other=token")]);
+        assert_eq!(session_token(&map), None);
+
+        let map = headers(&[("cookie", "yatzy_session")]);
+        assert_eq!(session_token(&map), None);
+
+        let mut map = HeaderMap::new();
+        map.append(
+            header::COOKIE,
+            HeaderValue::from_bytes(b"yatzy_session=\xff").unwrap(),
+        );
+        assert_eq!(session_token(&map), None);
+    }
+
+    #[test]
+    fn builds_the_session_cookie() {
+        let cookie = session_cookie("abc", false);
+
+        assert!(cookie.starts_with("yatzy_session=abc; "));
+        assert!(cookie.contains("Path=/"));
+        assert!(cookie.contains("Max-Age=2592000"));
+        assert!(cookie.contains("Expires="));
+        assert!(cookie.contains("GMT"));
+        assert!(cookie.contains("HttpOnly"));
+        assert!(cookie.contains("SameSite=Lax"));
+        assert!(!cookie.contains("Secure"));
+    }
+
+    #[test]
+    fn builds_a_secure_session_cookie() {
+        assert!(session_cookie("abc", true).ends_with("; Secure"));
+    }
+
+    #[test]
+    fn builds_the_cleared_cookie() {
+        let cookie = cleared_session_cookie(false);
+
+        assert!(cookie.starts_with("yatzy_session=; "));
+        assert!(cookie.contains("Max-Age=-1"));
+        assert!(cookie.contains("Expires=Thu, 01 Jan 1970 00:00:00 GMT"));
+        assert!(cookie.contains("HttpOnly"));
+        assert!(!cookie.contains("Secure"));
+        assert!(cleared_session_cookie(true).ends_with("; Secure"));
+    }
+
+    #[test]
+    fn cookie_secure_env_override() {
+        let https = headers(&[("x-forwarded-proto", "https")]);
+        let http = headers(&[("x-forwarded-proto", "http")]);
+        let none = HeaderMap::new();
+
+        assert!(cookie_secure_with(&https, Some("true")));
+        assert!(cookie_secure_with(&http, Some("true")));
+        assert!(cookie_secure_with(&none, Some("TRUE")));
+        assert!(cookie_secure_with(&none, Some("True")));
+
+        assert!(!cookie_secure_with(&https, Some("false")));
+        assert!(!cookie_secure_with(&http, Some("false")));
+        assert!(!cookie_secure_with(&https, Some("FALSE")));
+
+        assert!(cookie_secure_with(&https, None));
+        assert!(!cookie_secure_with(&http, None));
+        assert!(!cookie_secure_with(&none, None));
+
+        // A value other than true/false falls back to the header detection
+        assert!(cookie_secure_with(&https, Some("yes")));
+        assert!(!cookie_secure_with(&none, Some("")));
+    }
+
+    #[test]
+    fn cookie_secure_header_detection_is_case_insensitive() {
+        assert!(cookie_secure_with(
+            &headers(&[("x-forwarded-proto", "HTTPS")]),
+            None
+        ));
+        assert!(cookie_secure_with(
+            &headers(&[("x-forwarded-proto", "Https")]),
+            None
+        ));
+        assert!(!cookie_secure_with(
+            &headers(&[("x-forwarded-proto", "https, http")]),
+            None
+        ));
+    }
 }

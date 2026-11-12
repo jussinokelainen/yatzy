@@ -215,4 +215,157 @@ mod tests {
     fn unknown_item() {
         assert!(calculate_item("nosuchitem", &GameData::default()).is_none());
     }
+
+    #[test]
+    fn every_item_has_its_own_index() {
+        let expected = [
+            ("one", 0),
+            ("two", 1),
+            ("three", 2),
+            ("four", 3),
+            ("five", 4),
+            ("six", 5),
+            ("pair", 6),
+            ("doublepair", 7),
+            ("triples", 8),
+            ("quadruples", 9),
+            ("smallstraight", 10),
+            ("bigstraight", 11),
+            ("fullhouse", 12),
+            ("mixed", 13),
+            ("quintuples", 14),
+        ];
+
+        for (item, index) in expected {
+            assert_eq!(
+                calculate_item(item, &GameData::default()).map(|(_, index)| index),
+                Some(index),
+                "wrong index for {item}"
+            );
+        }
+    }
+
+    #[test]
+    fn numbers_are_summed_for_every_face() {
+        let values = [1, 2, 3, 4, 5];
+        assert_eq!(score("one", values), 1);
+        assert_eq!(score("two", values), 2);
+        assert_eq!(score("three", values), 3);
+        assert_eq!(score("four", values), 4);
+        assert_eq!(score("five", values), 5);
+        assert_eq!(score("six", values), 0);
+
+        let values = [6, 6, 6, 6, 6];
+        assert_eq!(score("six", values), 30);
+    }
+
+    #[test]
+    fn pair_uses_the_highest_pair() {
+        assert_eq!(score("pair", [2, 2, 3, 3, 6]), 6);
+        assert_eq!(score("pair", [5, 5, 4, 4, 4]), 10);
+        assert_eq!(score("pair", [1, 1, 2, 3, 4]), 2);
+        assert_eq!(score("pair", [0, 0, 0, 0, 0]), 0);
+    }
+
+    #[test]
+    fn doublepair_needs_two_distinct_pairs() {
+        assert_eq!(score("doublepair", [6, 6, 2, 2, 1]), 16);
+        assert_eq!(score("doublepair", [6, 6, 6, 2, 2]), 16);
+        assert_eq!(score("doublepair", [6, 6, 2, 3, 4]), 0);
+        assert_eq!(score("doublepair", [1, 1, 1, 1, 1]), 0);
+    }
+
+    #[test]
+    fn triples_and_quadruples_use_the_highest_count() {
+        assert_eq!(score("triples", [3, 3, 3, 6, 6]), 9);
+        assert_eq!(score("triples", [6, 6, 6, 3, 3]), 18);
+        assert_eq!(score("triples", [3, 3, 6, 6, 1]), 0);
+        assert_eq!(score("quadruples", [5, 5, 5, 5, 1]), 20);
+        assert_eq!(score("quadruples", [5, 5, 5, 1, 1]), 0);
+        assert_eq!(score("quadruples", [5, 5, 5, 5, 5]), 20);
+    }
+
+    #[test]
+    fn quintuples_are_fifty_for_any_nonzero_face() {
+        for face in 1..=6 {
+            assert_eq!(score("quintuples", [face; 5]), 50);
+        }
+        assert_eq!(score("quintuples", [1, 1, 1, 1, 2]), 0);
+    }
+
+    #[test]
+    fn fullhouse_needs_three_and_two_of_a_kind() {
+        assert_eq!(score("fullhouse", [1, 1, 2, 2, 2]), 8);
+        assert_eq!(score("fullhouse", [6, 6, 6, 5, 5]), 28);
+        assert_eq!(score("fullhouse", [6, 6, 6, 6, 5]), 0);
+        assert_eq!(score("fullhouse", [6, 6, 5, 5, 5]), 27);
+        assert_eq!(score("fullhouse", [6, 6, 6, 6, 6]), 0);
+        assert_eq!(score("fullhouse", [1, 2, 3, 4, 5]), 0);
+    }
+
+    #[test]
+    fn straights_need_the_exact_dice() {
+        for permutation in [[1, 2, 3, 4, 5], [5, 4, 3, 2, 1], [3, 1, 5, 2, 4]] {
+            assert_eq!(score("smallstraight", permutation), 15);
+        }
+
+        for permutation in [[2, 3, 4, 5, 6], [6, 5, 4, 3, 2], [4, 2, 6, 3, 5]] {
+            assert_eq!(score("bigstraight", permutation), 20);
+        }
+
+        assert_eq!(score("smallstraight", [1, 2, 3, 4, 6]), 0);
+        assert_eq!(score("bigstraight", [1, 2, 3, 4, 5]), 0);
+    }
+
+    #[test]
+    fn mixed_sums_all_dice_sorted_or_not() {
+        assert_eq!(score("mixed", [1, 2, 3, 4, 5]), 15);
+        assert_eq!(score("mixed", [6, 6, 6, 6, 6]), 30);
+        assert_eq!(score("mixed", [0, 0, 0, 0, 0]), 0);
+    }
+
+    #[test]
+    fn item_calculation_is_independent_of_dice_locks() {
+        let mut game = game_with([6, 1, 6, 2, 6]);
+        game.dice[0].locked = true;
+        game.dice[1].locked = true;
+
+        assert_eq!(calculate_item("six", &game), Some((18, 5)));
+        assert_eq!(calculate_item("mixed", &game), Some((21, 13)));
+    }
+
+    #[test]
+    fn every_named_item_returns_a_non_negative_score() {
+        let all_values = [
+            [1, 1, 1, 1, 1],
+            [1, 2, 3, 4, 5],
+            [2, 3, 4, 5, 6],
+            [3, 3, 5, 5, 5],
+            [4, 4, 4, 4, 6],
+            [6, 6, 6, 6, 6],
+        ];
+
+        for item in [
+            "one",
+            "two",
+            "three",
+            "four",
+            "five",
+            "six",
+            "pair",
+            "doublepair",
+            "triples",
+            "quadruples",
+            "smallstraight",
+            "bigstraight",
+            "fullhouse",
+            "mixed",
+            "quintuples",
+        ] {
+            for values in all_values {
+                let score = score(item, values);
+                assert!(score >= 0, "{item} with {values:?} gave {score}");
+            }
+        }
+    }
 }

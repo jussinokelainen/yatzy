@@ -4,6 +4,10 @@ mod getrequests;
 mod itemscores;
 mod logging;
 mod postrequests;
+#[cfg(test)]
+mod test_support;
+#[cfg(test)]
+mod tests;
 mod userdata;
 
 use std::convert::Infallible;
@@ -23,6 +27,9 @@ use tower_http::services::{ServeDir, ServeFile};
 
 // Amount of rounds after which a game is over
 pub const MAX_ROUND: i32 = 15;
+
+// Directory of the frontend build
+const WEB_DIST: &str = "web/dist";
 
 // State that the request handlers and middlewares need
 #[derive(Clone)]
@@ -61,19 +68,24 @@ async fn main() {
 
 // Same values the original server accepted for a flag
 fn env_flag(name: &str) -> bool {
-    matches!(
-        std::env::var(name).unwrap_or_default().as_str(),
-        "1" | "t" | "T" | "TRUE" | "true" | "True"
-    )
+    parse_flag(&std::env::var(name).unwrap_or_default())
+}
+
+fn parse_flag(value: &str) -> bool {
+    matches!(value, "1" | "t" | "T" | "TRUE" | "true" | "True")
 }
 
 // Connects to the database the connection details of which
 // are given in the environment
 fn database_pool() -> deadpool_postgres::Pool {
-    let user = std::env::var("DATABASE_USER").unwrap_or_default();
-    let password = std::env::var("DATABASE_PASSWORD").unwrap_or_default();
-    let dbname = std::env::var("DATABASE_NAME").unwrap_or_default();
+    database_pool_with(
+        &std::env::var("DATABASE_USER").unwrap_or_default(),
+        &std::env::var("DATABASE_PASSWORD").unwrap_or_default(),
+        &std::env::var("DATABASE_NAME").unwrap_or_default(),
+    )
+}
 
+fn database_pool_with(user: &str, password: &str, dbname: &str) -> deadpool_postgres::Pool {
     let config: tokio_postgres::Config = format!(
         "host=db port=5432 user={} password={} dbname={} sslmode=disable",
         user, password, dbname
@@ -126,7 +138,7 @@ fn router(state: AppState) -> Router {
 
     // Files of the frontend build
     let serve_dir =
-        ServeDir::new("web/dist").fallback(tower::service_fn(|request: Request| async move {
+        ServeDir::new(WEB_DIST).fallback(tower::service_fn(|request: Request| async move {
             Ok::<_, Infallible>(page(request).await)
         }));
     // ServeDir only answers page requests itself, everything else is
@@ -164,6 +176,10 @@ fn router(state: AppState) -> Router {
 // the matching screen (for example /login or /game). Without this
 // opening those urls directly would answer with a 404.
 async fn page(request: Request) -> Response {
+    page_from(WEB_DIST, request).await
+}
+
+async fn page_from(dist: &str, request: Request) -> Response {
     let is_api = {
         let path = request.uri().path();
         path == "/api" || path.starts_with("/api/")
@@ -178,7 +194,8 @@ async fn page(request: Request) -> Response {
 
     // index.html names the hashed files of this exact build, so a
     // cached copy would keep pointing at files a later build removed
-    let mut response = match ServeFile::new("web/dist/index.html").oneshot(request).await {
+    let index = format!("{}/index.html", dist);
+    let mut response = match ServeFile::new(index).oneshot(request).await {
         Ok(response) => response.map(axum::body::Body::new),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     };

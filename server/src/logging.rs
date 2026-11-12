@@ -19,8 +19,12 @@ static LOGGER: OnceLock<Logger> = OnceLock::new();
 // gets logged is written to the file and to stdout, like the original
 // server did. Like there, a missing logs directory is a panic.
 pub fn setup() {
+    setup_in("/logs");
+}
+
+fn setup_in(directory: &str) {
     let time_now = Local::now().format("%Y-%m-%d_%H-%M-%S").to_string();
-    let log_file_name = format!("/logs/{}.log", time_now);
+    let log_file_name = format!("{}/{}.log", directory, time_now);
     let file = OpenOptions::new()
         .create(true)
         .write(true)
@@ -129,4 +133,110 @@ fn colored_status(status: u16) -> String {
     };
 
     format!("{} {:>3} \x1b[0m", color, status)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::Body;
+    use std::net::{IpAddr, Ipv4Addr};
+
+    fn request(headers: &[(&str, &str)]) -> Request {
+        let mut builder = Request::builder().uri("/");
+        for (name, value) in headers {
+            builder = builder.header(*name, *value);
+        }
+        builder.body(Body::empty()).unwrap()
+    }
+
+    fn with_connect_info(mut request: Request, ip: [u8; 4], port: u16) -> Request {
+        request.extensions_mut().insert(ConnectInfo(SocketAddr::new(
+            IpAddr::V4(Ipv4Addr::from(ip)),
+            port,
+        )));
+        request
+    }
+
+    #[test]
+    fn client_ip_prefers_forwarded_for() {
+        let request = request(&[
+            ("x-forwarded-for", "1.2.3.4, 5.6.7.8"),
+            ("x-real-ip", "9.9.9.9"),
+        ]);
+        assert_eq!(client_ip(&request), "1.2.3.4");
+    }
+
+    #[test]
+    fn client_ip_falls_back_to_real_ip() {
+        let request = request(&[("x-real-ip", "9.9.9.9")]);
+        assert_eq!(client_ip(&request), "9.9.9.9");
+    }
+
+    #[test]
+    fn client_ip_falls_back_to_the_connection_address() {
+        let request = with_connect_info(request(&[]), [127, 0, 0, 1], 1234);
+        assert_eq!(client_ip(&request), "127.0.0.1");
+    }
+
+    #[test]
+    fn client_ip_is_unknown_without_any_address() {
+        assert_eq!(client_ip(&request(&[])), "unknown");
+    }
+
+    #[test]
+    fn empty_forwarded_values_are_ignored() {
+        let request = with_connect_info(
+            request(&[("x-forwarded-for", " , "), ("x-real-ip", "")]),
+            [10, 0, 0, 2],
+            1,
+        );
+        assert_eq!(client_ip(&request), "10.0.0.2");
+    }
+
+    #[test]
+    fn log_format_helpers_keep_the_status_and_method_visible() {
+        for status in [200u16, 301, 404, 500] {
+            assert!(colored_status(status).contains(&status.to_string()));
+        }
+
+        for method in ["GET", "POST", "DELETE"] {
+            assert!(colored_method(method).contains(method));
+        }
+    }
+
+    #[test]
+    fn tagged_lines_are_written_without_a_log_file() {
+        // LOGGER is not set in tests, raw still writes to stdout and must not panic
+        raw("test log line");
+        ok("ok line");
+        info("info line");
+        errout("error line");
+    }
+
+    #[test]
+    fn setup_writes_log_lines_to_a_file() {
+        let directory = std::env::temp_dir().join(format!("yatzy-log-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).unwrap();
+
+        setup_in(directory.to_str().unwrap());
+        raw("hello from the logging test");
+        info("tagged info from the logging test");
+
+        let contents: String = std::fs::read_dir(&directory)
+            .unwrap()
+            .map(|entry| std::fs::read_to_string(entry.unwrap().path()).unwrap())
+            .collect();
+
+        assert!(contents.contains("hello from the logging test"));
+        assert!(contents.contains("tagged info from the logging test"));
+
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    #[should_panic(expected = "could not open log file")]
+    fn setup_panics_when_the_log_directory_is_missing() {
+        setup_in("/this/directory/does/not/exist");
+    }
 }
