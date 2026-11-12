@@ -43,11 +43,15 @@ test-web: web/node_modules
 	@cd ./web/ && npm test
 
 clean:
-	@printf "\e[31mCleaning up...\e[0m\n"
+	@printf "\e[31mRemoving logs...\e[0m"
 	@rm -rf ./logs/
+	@printf "\e[32mDone\e[0m\n"
+
+	@printf "\e[31mRemoving node modules...\e[0m"
 	@rm -rf ./web/node_modules/
+	@printf "\e[32mDone\e[0m\n"
+	@printf "\e[31mRemoving dist files...\e[0m"
 	@rm -rf ./web/dist/
+	@printf "\e[32mDone\e[0m\n"
+
 	@cd ./server/ && cargo clean
-	@printf "\r\e[0K"
-	@echo
-	@printf "[\e[32m OK \e[0m] Cleaning done\n"
