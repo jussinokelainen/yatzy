@@ -1,5 +1,5 @@
 import { makePOSTrequest, makeGETrequest } from "./requests";
-import { rollCount_global, DICE_ROLLING, MAXROUND } from "./App";
+import { getRollCountGlobal, isDiceRolling, MAXROUND } from "./gameState";
 import { useNavigate } from "react-router-dom";
 
 // Function to get the score of current client id
@@ -38,7 +38,7 @@ function SelectButton({
 }: SelectButtonProps) {
     const navigate = useNavigate();
     async function handleClick() {
-        if (rollCount_global != 0 && !DICE_ROLLING) {
+        if (getRollCountGlobal() != 0 && !isDiceRolling()) {
             const response = await makePOSTrequest(
                 `gameapi/selectitem/${position}`,
             );

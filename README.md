@@ -41,14 +41,13 @@ can be used.
 
 ## Tests
 
-The server has unit tests for the score and game logic and HTTP tests that
-run the real router against a postgres database. Run all of them with:
+Run all server and web tests with:
 
 ```
 make test
 ```
 
-or directly:
+The server tests can also be run on their own with:
 
 ```
 cd server
@@ -60,6 +59,13 @@ touch the database of a running game. Every test creates its own schema, which
 means the tests can run in parallel. To use an existing database instead, set
 `TEST_DATABASE_URL` (for example
 `postgres://user:password@localhost:5432/postgres`) and run `cargo test`.
+
+The web tests use Vitest and React Testing Library. Run them with:
+
+```
+cd web
+npm test
+```
 
 ## Accounts
 

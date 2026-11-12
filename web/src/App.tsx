@@ -11,17 +11,12 @@ import {
 } from "react-router-dom";
 import { loadLb, makePOSTrequest, makeGETrequest } from "./requests";
 import { Scoreboard, getScores } from "./scoreboard";
-
-export let DICE_ROLLING = false;
-
-export const MAXROUND = 15;
-
-// The scoreboard cells are shown from these arrays: they are read
-// from the server once per game, instead of every cell asking for
-// the scores of the whole game again while the board renders.
-// Global turn count is kept separately, it is changed outside
-// of React state on purpose.
-export let rollCount_global: number = 0;
+import {
+    incrementRollCountGlobal,
+    isDiceRolling,
+    setDiceRolling,
+    setRollCountGlobal,
+} from "./gameState";
 
 // Fresh copies of the scoreboard state. React state is replaced
 // instead of changed, so a new array is made every time.
@@ -278,7 +273,7 @@ const App = () => {
         setLockState([false, false, false, false, false]);
         setDiceState([0, 0, 0, 0, 0]);
         setRollCount(0);
-        rollCount_global = 0;
+        setRollCountGlobal(0);
         setTotal(0);
         setSubTotal(0);
         setScores(newScores());
@@ -328,7 +323,7 @@ const App = () => {
         setRollCount(gameData.roll_count);
         setTotal(gameData.total);
         setSubTotal(gameData.subtotal);
-        rollCount_global = gameData.roll_count;
+        setRollCountGlobal(gameData.roll_count);
         setGameLoaded(true);
     }
 
@@ -371,7 +366,7 @@ const App = () => {
 
     // Toggle the locking of a dice
     async function toggleLock(i: number) {
-        if (diceState[i] == 0 || DICE_ROLLING) {
+        if (diceState[i] == 0 || isDiceRolling()) {
             return;
         }
         // A press on a dice whose request is still travelling is
@@ -438,11 +433,11 @@ const App = () => {
     }
 
     function start_rolling() {
-        DICE_ROLLING = true;
+        setDiceRolling(true);
     }
 
     function stop_rolling() {
-        DICE_ROLLING = false;
+        setDiceRolling(false);
     }
 
     // Function that rolls the dice with visual client side rolling and
@@ -455,7 +450,7 @@ const App = () => {
             }
         }
 
-        if (rollCount >= 3 || DICE_ROLLING) {
+        if (rollCount >= 3 || isDiceRolling()) {
             return;
         }
 
@@ -483,7 +478,7 @@ const App = () => {
         setTimeout(stop_rolling, 1400);
 
         setRollCount((prevCount) => prevCount + 1);
-        rollCount_global += 1;
+        incrementRollCountGlobal();
     }
 
     // Remember the score the server calculated for a scoreboard cell
@@ -508,7 +503,7 @@ const App = () => {
         setLockState([false, false, false, false, false]);
         setDiceState([0, 0, 0, 0, 0]);
         setRollCount(0);
-        rollCount_global = 0;
+        setRollCountGlobal(0);
     }
 
     // The url does not mean anything until it is known who is

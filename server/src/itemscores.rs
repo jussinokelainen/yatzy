@@ -273,6 +273,7 @@ mod tests {
         assert_eq!(score("doublepair", [6, 6, 6, 2, 2]), 16);
         assert_eq!(score("doublepair", [6, 6, 2, 3, 4]), 0);
         assert_eq!(score("doublepair", [1, 1, 1, 1, 1]), 0);
+        assert_eq!(score("doublepair", [4, 4, 4, 4, 1]), 0);
     }
 
     #[test]
