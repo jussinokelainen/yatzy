@@ -98,10 +98,10 @@ fn session_token(headers: &HeaderMap) -> Option<String> {
         };
 
         for pair in value.split(';') {
-            if let Some((name, token)) = pair.trim().split_once('=') {
-                if name.trim() == SESSION_COOKIE_NAME {
-                    return Some(token.trim().to_string());
-                }
+            if let Some((name, token)) = pair.trim().split_once('=')
+                && name.trim() == SESSION_COOKIE_NAME
+            {
+                return Some(token.trim().to_string());
             }
         }
     }
@@ -372,13 +372,12 @@ pub async fn login(State(state): State<AppState>, headers: HeaderMap, body: Byte
 
 // Logs the user out by removing their session
 pub async fn logout(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    if let Some(token) = session_token(&headers) {
-        if looks_like_session_token(&token) {
-            if let Err(err) = delete_session(&state, &token).await {
-                logging::errout("Error deleting session");
-                logging::errout(&err.to_string());
-            }
-        }
+    if let Some(token) = session_token(&headers)
+        && looks_like_session_token(&token)
+        && let Err(err) = delete_session(&state, &token).await
+    {
+        logging::errout("Error deleting session");
+        logging::errout(&err.to_string());
     }
 
     let mut response =

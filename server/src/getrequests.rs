@@ -119,10 +119,9 @@ pub async fn get_game_stats(
 ) -> Response {
     let current_game = match dbapi::load_active_game(&state, user.id).await {
         Ok(Some(game)) => Some(game),
-        Ok(None) => match dbapi::load_latest_finished_game(&state, user.id).await {
-            Ok(game) => game,
-            Err(_) => None,
-        },
+        Ok(None) => dbapi::load_latest_finished_game(&state, user.id)
+            .await
+            .unwrap_or_default(),
         Err(_) => None,
     };
 

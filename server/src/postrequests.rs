@@ -110,12 +110,10 @@ pub async fn select_item(
 
     // Check if the game is over
     let game_over = current_game.round_num >= MAX_ROUND;
-    if game_over {
-        if let Err(err) = dbapi::finish_game(&state, user.id, total).await {
-            logging::errout("Error finishing game");
-            logging::errout(&err.to_string());
-            return error_response(StatusCode::INTERNAL_SERVER_ERROR, "could not finish game");
-        }
+    if game_over && let Err(err) = dbapi::finish_game(&state, user.id, total).await {
+        logging::errout("Error finishing game");
+        logging::errout(&err.to_string());
+        return error_response(StatusCode::INTERNAL_SERVER_ERROR, "could not finish game");
     }
 
     ok_json(serde_json::json!({

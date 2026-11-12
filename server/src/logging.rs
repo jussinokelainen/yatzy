@@ -27,7 +27,6 @@ fn setup_in(directory: &str) {
     let log_file_name = format!("{}/{}.log", directory, time_now);
     let file = OpenOptions::new()
         .create(true)
-        .write(true)
         .append(true)
         .open(&log_file_name)
         .unwrap_or_else(|err| panic!("could not open log file {}: {}", log_file_name, err));
@@ -41,10 +40,10 @@ fn setup_in(directory: &str) {
 pub fn raw(line: &str) {
     println!("{}", line);
 
-    if let Some(logger) = LOGGER.get() {
-        if let Ok(mut file) = logger.file.lock() {
-            let _ = writeln!(file, "{}", line);
-        }
+    if let Some(logger) = LOGGER.get()
+        && let Ok(mut file) = logger.file.lock()
+    {
+        let _ = writeln!(file, "{}", line);
     }
 }
 
@@ -88,7 +87,7 @@ pub async fn log_request(request: Request, next: Next) -> Response {
         colored_status(status),
         format!("\x1b[90m\x1b[47m {:?} \x1b[0m", start.elapsed()),
         ip,
-        colored_method(&method.to_string()),
+        colored_method(method.as_ref()),
         path
     ));
 
